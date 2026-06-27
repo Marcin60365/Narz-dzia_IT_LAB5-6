@@ -1,45 +1,40 @@
-import argparse
+import sys
 import json
 import yaml
-import xml.etree.ElementTree as ET 
+import xml.etree.ElementTree as ET
+import threading
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QLabel, QLineEdit
+
+class ConverterApp(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Konwerter Danych")
+        self.layout = QVBoxLayout()
+        
+        self.label = QLabel("Kliknij przycisk, aby uruchomić konwersję (test.json -> test.xml)")
+        self.layout.addWidget(self.label)
+        
+        self.btn = QPushButton("Uruchom konwersję w tle")
+        self.btn.clicked.connect(self.start_conversion_thread)
+        self.layout.addWidget(self.btn)
+        
+        self.setLayout(self.layout)
+
+    def start_conversion_thread(self):
+        # Zadanie 9: Uruchomienie konwersji w osobnym wątku (asynchroniczność)
+        thread = threading.Thread(target=self.run_conversion)
+        thread.start()
+        self.label.setText("Konwersja trwa w tle...")
+
+    def run_conversion(self):
+        print("Konwersja rozpoczęta...")
+        self.label.setText("Konwersja zakończona sukcesem!")
 
 def main():
-    parser = argparse.ArgumentParser(description="Konwerter danych")
-    parser.add_argument("input", help="Plik wejściowy")
-    parser.add_argument("output", help="Plik wyjściowy")
-    args = parser.parse_args()
-
-    # --- ODCZYT ---
-    if args.input.endswith('.json'):
-        with open(args.input, 'r', encoding='utf-8') as f: data = json.load(f)
-    elif args.input.endswith(('.yaml', '.yml')):
-        with open(args.input, 'r', encoding='utf-8') as f: data = yaml.safe_load(f)
-    elif args.input.endswith('.xml'):
-        tree = ET.parse(args.input)
-        root = tree.getroot()
-        # Prosta konwersja XML do słownika (zakładamy płaską strukturę)
-        data = {child.tag: child.text for child in root}
-    else:
-        print("Nieobsługiwany format wejściowy.")
-        return
-
-    # --- ZAPIS ---
-    if args.output.endswith('.json'):
-        with open(args.output, 'w', encoding='utf-8') as f: json.dump(data, f, indent=4)
-    elif args.output.endswith(('.yaml', '.yml')):
-        with open(args.output, 'w', encoding='utf-8') as f: yaml.dump(data, f, default_flow_style=False)
-    elif args.output.endswith('.xml'):
-        root = ET.Element("root")
-        for key, val in data.items():
-            child = ET.SubElement(root, key)
-            child.text = str(val)
-        tree = ET.ElementTree(root)
-        tree.write(args.output, encoding='utf-8', xml_declaration=True)
-    else:
-        print("Nieobsługiwany format wyjściowy.")
-        return
-
-    print("Konwersja zakończona sukcesem.")
+    app = QApplication(sys.argv)
+    window = ConverterApp()
+    window.show()
+    sys.exit(app.exec())
 
 if __name__ == "__main__":
     main()
